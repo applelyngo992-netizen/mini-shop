@@ -163,15 +163,15 @@ var S=(function(){try{var r=localStorage.getItem(KEY);if(r)return JSON.parse(r)}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 try{var th=localStorage.getItem('minishop-theme');if(th)document.documentElement.setAttribute('data-theme',th)}catch(e){}
 
-var tab='home',filter='today',selling=false,cartS={},payS='Tiền mặt',qS='';
+var tab='home',filter='today',selling=false,cartS={},payS='Tiền mặt',qS='',cashIn=0;
 function item(id){return S.items.filter(function(x){return x.id===id})[0]}
 function nextId(a){return a.reduce(function(m,x){return Math.max(m,x.id)},0)+1}
 function toast(m){var t=$('toast');t.textContent=m;t.hidden=false;clearTimeout(toast.h);toast.h=setTimeout(function(){t.hidden=true},2200)}
 
 function todayStats(){
-  var k=dkey(Date.now()),rev=0,n=0,q=0;
-  S.orders.forEach(function(o){if(dkey(o.ts)===k){rev+=o.total;n++;o.lines.forEach(function(l){q+=l.q})}});
-  return {rev:rev,n:n,q:q};
+  var k=dkey(Date.now()),rev=0,n=0,q=0,cash=0,bank=0;
+  S.orders.forEach(function(o){if(dkey(o.ts)===k){rev+=o.total;n++;if(o.pay==='Chuyển khoản')bank+=o.total;else cash+=o.total;o.lines.forEach(function(l){q+=l.q})}});
+  return {rev:rev,n:n,q:q,cash:cash,bank:bank};
 }
 function greet(){var h=new Date().getHours();return h<11?'Chào buổi sáng':h<18?'Chào buổi chiều':'Chào buổi tối'}
 
@@ -185,7 +185,8 @@ function vHome(){
    '<div class="rev"><div class="l">Tiền thu hôm nay <button data-act="hide" aria-label="Ẩn hiện số tiền">'+(S.hide?I.eyeoff:I.eye)+'</button></div>'+
    '<b>'+(S.hide?'••••':fmt(t.rev))+'<small>đ</small></b></div>'+
    '<div class="cta"><button class="w" data-act="addItem">'+I.plus+'Thêm món</button><button class="r" data-act="sell">'+I.bag+'Bán hàng</button></div></div>'+
-   '<div class="card"><div class="hi">'+greet()+'</div><div class="two"><div><b>'+t.n+'</b><span>Số đơn đã bán</span></div><div><b>'+t.q+'</b><span>Số món đã bán</span></div></div></div>'+
+   '<div class="card"><div class="hi">'+greet()+'</div><div class="two"><div><b>'+t.n+'</b><span>Số đơn đã bán</span></div><div><b>'+t.q+'</b><span>Số món đã bán</span></div></div>'+
+   '<div class="two" style="margin-top:12px;padding-top:12px;border-top:1px solid var(--line)"><div><b style="font-size:18px">'+fmt(t.cash)+' đ</b><span>Tiền mặt</span></div><div><b style="font-size:18px">'+fmt(t.bank)+' đ</b><span>Chuyển khoản</span></div></div></div>'+
    '<div class="card"><div class="sec"><h2>Tiền thu 7 ngày</h2><button class="link" data-act="go" data-t="ledger">Xem thêm'+I.more+'</button></div>'+
    '<div class="chart">'+days.map(function(d){return '<div class="c'+(d.today?' today':'')+'"><span class="v">'+(d.sum?Math.round(d.sum/1000)+'k':'')+'</span><div class="bar" style="height:'+Math.max(3,d.sum/max*100)+'px"></div><small>'+d.wd+'</small></div>'}).join('')+'</div></div>'+
    (S.demo?'<div class="note">Đang hiện dữ liệu mẫu. <button class="link" style="display:inline" data-act="clear">Xóa dữ liệu mẫu để bắt đầu</button></div>':'');
@@ -222,8 +223,8 @@ function renderSell(){
    '<input class="search" id="sq" type="search" placeholder="Tìm món" value="'+esc(qS)+'" autocomplete="off"><div class="list">'+(list.length?list.map(function(x){var n=cartS[x.id]||0;
      return '<div class="item"><div class="av">'+esc(x.n.charAt(0))+'</div><div class="t"><b>'+esc(x.n)+'</b><span>'+vnd(x.p)+' · '+(x.s>0?'còn '+x.s:'hết hàng')+'</span></div>'+
       '<div class="qty">'+(n?'<button data-act="dec" data-id="'+x.id+'" aria-label="Giảm">−</button><span>'+n+'</span>':'')+'<button class="p" data-act="inc" data-id="'+x.id+'" aria-label="Thêm"'+(n>=x.s?' disabled style="opacity:.4"':'')+'>+</button></div></div>'}).join(''):'<div class="empty">Không có món nào khớp.</div>')+'</div></div>'+
-   '<div class="bar-b"><div class="in"><div class="chips"><button class="chip" data-act="pay" data-m="Tiền mặt" aria-pressed="'+(payS==='Tiền mặt')+'">Tiền mặt</button><button class="chip" data-act="pay" data-m="Chuyển khoản" aria-pressed="'+(payS==='Chuyển khoản')+'">Chuyển khoản</button></div>'+
-   '<div class="tot"><span>Tổng ('+c.q+' món)</span><span>'+vnd(c.t)+'</span></div><button class="btn red" style="justify-content:center;padding:14px;font-size:16px;opacity:'+(c.q?1:.45)+'" data-act="checkout"'+(c.q?'':' disabled')+'>Thu tiền</button></div></div>';
+   '<div class="bar-b"><div class="in">'+
+   '<div class="tot"><span>Tổng ('+c.q+' món)</span><span>'+vnd(c.t)+'</span></div><button class="btn red" style="justify-content:center;padding:14px;font-size:16px;opacity:'+(c.q?1:.45)+'" data-act="checkout"'+(c.q?'':' disabled')+'>Chọn thanh toán</button></div></div>';
   if(keep){var e=$('sq');e.focus();e.setSelectionRange(qS.length,qS.length)}
 }
 function openSheet(html){$('shBody').innerHTML=html;$('sheet').hidden=false;var f=$('shBody').querySelector('input');if(f)f.focus()}
@@ -233,6 +234,39 @@ function itemSheet(id){
   openSheet('<h3>'+(id?'Sửa món':'Thêm món')+'</h3><label class="fld">Tên món<input id="fn" value="'+esc(x.n)+'" placeholder="Ví dụ: Nước mắm 500ml"></label>'+
    '<div class="row2"><label class="fld">Giá bán (đ)<input id="fp" type="number" inputmode="numeric" min="0" value="'+x.p+'"></label><label class="fld">Số lượng còn<input id="fs" type="number" inputmode="numeric" min="0" value="'+x.s+'"></label></div>'+
    '<div class="row2"><button class="btn" style="justify-content:center;padding:13px" data-act="saveItem" data-id="'+(id||'')+'">Lưu</button>'+(id?'<button class="btn ghost" style="justify-content:center;padding:13px;color:var(--red)" data-act="delItem" data-id="'+id+'">Xóa món</button>':'<button class="btn ghost" style="justify-content:center;padding:13px" data-act="close">Hủy</button>')+'</div>');
+}
+
+function payHtml(){
+  var c=cartCalc(),b=S.bank||{},h='<h3>Thanh toán</h3><div class="tot"><span>Cần thu</span><span>'+vnd(c.t)+'</span></div>'+
+   '<div class="chips"><button class="chip" style="flex:1;padding:12px" data-act="pay" data-m="Tiền mặt" aria-pressed="'+(payS==='Tiền mặt')+'">Tiền mặt</button><button class="chip" style="flex:1;padding:12px" data-act="pay" data-m="Chuyển khoản" aria-pressed="'+(payS==='Chuyển khoản')+'">Chuyển khoản</button></div>';
+  if(payS==='Tiền mặt'){
+    var q=[c.t,50000,100000,200000,500000].filter(function(v,i,a){return v>=c.t&&a.indexOf(v)===i});
+    h+='<label class="fld">Khách đưa (đ)<input id="pc" type="number" inputmode="numeric" min="0" value="'+(cashIn||'')+'" placeholder="Để trống nếu khách đưa đủ"></label>'+
+     '<div class="chips" style="flex-wrap:wrap">'+q.map(function(v){return '<button class="chip" data-act="cashq" data-v="'+v+'">'+(v===c.t?'Đủ':fmt(v))+'</button>'}).join('')+'</div>'+
+     '<div class="tot" style="font-size:16px"><span>Tiền thối</span><span id="chg">'+chgText(c.t)+'</span></div>';
+  }else if(b.num){
+    h+='<div class="card" style="background:var(--bg);display:flex;flex-direction:column;gap:6px"><div class="note" style="text-align:left">Khách chuyển đến</div><b>'+esc(b.bank||'Ngân hàng')+'</b>'+
+     '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span style="font-size:20px;font-weight:800;letter-spacing:.04em;overflow-wrap:anywhere">'+esc(b.num)+'</span><button class="btn ghost" data-act="copy" data-v="'+esc(b.num)+'">Sao chép</button></div>'+
+     '<span>'+esc(b.name||'')+'</span><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span>Số tiền: <b>'+vnd(c.t)+'</b></span><button class="btn ghost" data-act="copy" data-v="'+c.t+'">Sao chép</button></div></div>';
+  }else{
+    h+='<div class="empty" style="padding:14px">Chưa có tài khoản nhận tiền. Thêm số tài khoản để khách chuyển khoản.</div>';
+  }
+  if(payS==='Chuyển khoản')h+='<button class="link" data-act="bank">'+(b.num?'Sửa tài khoản nhận tiền':'Thêm tài khoản nhận tiền')+'</button>';
+  return h+'<button class="btn red" style="justify-content:center;padding:14px;font-size:16px" data-act="confirmPay">'+(payS==='Tiền mặt'?'Xác nhận đã thu tiền mặt':'Xác nhận đã nhận chuyển khoản')+'</button><button class="link" data-act="close">Quay lại</button>';
+}
+function chgText(t){return cashIn>=t&&cashIn>0?vnd(cashIn-t):cashIn>0?'Chưa đủ':'0 đ'}
+function openPay(){var c=cartCalc();if(!c.q)return;payS='Tiền mặt';cashIn=0;openSheet(payHtml())}
+function bankSheet(){var b=S.bank||{};
+  openSheet('<h3>Tài khoản nhận tiền</h3><label class="fld">Ngân hàng<input id="bb" value="'+esc(b.bank||'')+'" placeholder="Ví dụ: Vietcombank"></label><label class="fld">Số tài khoản<input id="bn" inputmode="numeric" value="'+esc(b.num||'')+'"></label><label class="fld">Tên chủ tài khoản<input id="bo" value="'+esc(b.name||'')+'"></label><button class="btn" style="justify-content:center;padding:13px" data-act="saveBank">Lưu</button>');
+}
+function finishPay(){
+  var c=cartCalc();if(!c.q)return;
+  if(payS==='Tiền mặt'&&cashIn>0&&cashIn<c.t){toast('Khách đưa chưa đủ tiền.');return}
+  var lines=Object.keys(cartS).map(function(k){var it3=item(+k);it3.s-=cartS[k];return {id:it3.id,n:it3.n,p:it3.p,q:cartS[k]}});
+  var oid=S.orders.reduce(function(m,o){return Math.max(m,o.id)},999)+1,o={id:oid,ts:Date.now(),lines:lines,total:c.t,pay:payS};
+  if(payS==='Tiền mặt'&&cashIn>0){o.given=cashIn;o.change=cashIn-c.t}
+  S.orders.push(o);save();closeSheet();
+  selling=false;cartS={};$('sell').hidden=true;tab='home';render();toast('Đã thu '+vnd(c.t)+' · '+payS+' · đơn #'+oid)
 }
 
 document.addEventListener('click',function(e){
@@ -253,19 +287,20 @@ document.addEventListener('click',function(e){
     save();closeSheet();render();toast('Đã lưu món')}
   else if(a==='delItem'){S.items=S.items.filter(function(x){return x.id!==id});delete cartS[id];save();closeSheet();render();toast('Đã xóa món')}
   else if(a==='close'){closeSheet()}
-  else if(a==='sell'){selling=true;cartS={};qS='';$('sell').hidden=false;renderSell()}
+  else if(a==='sell'){selling=true;cartS={};qS='';cashIn=0;payS='Tiền mặt';$('sell').hidden=false;renderSell()}
   else if(a==='closeSell'){selling=false;$('sell').hidden=true;render()}
   else if(a==='inc'){var it2=item(id);if((cartS[id]||0)<it2.s){cartS[id]=(cartS[id]||0)+1;renderSell()}}
   else if(a==='dec'){cartS[id]--;if(cartS[id]<=0)delete cartS[id];renderSell()}
-  else if(a==='pay'){payS=b.dataset.m;renderSell()}
-  else if(a==='checkout'){var c=cartCalc();if(!c.q)return;
-    var lines=Object.keys(cartS).map(function(k){var it3=item(+k);it3.s-=cartS[k];return {id:it3.id,n:it3.n,p:it3.p,q:cartS[k]}});
-    var oid=S.orders.reduce(function(m,o){return Math.max(m,o.id)},999)+1;
-    S.orders.push({id:oid,ts:Date.now(),lines:lines,total:c.t,pay:payS});save();
-    selling=false;cartS={};$('sell').hidden=true;tab='home';render();toast('Đã thu '+vnd(c.t)+' · đơn #'+oid)}
+  else if(a==='pay'){payS=b.dataset.m;$('shBody').innerHTML=payHtml()}
+  else if(a==='checkout'){openPay()}
+  else if(a==='confirmPay'){finishPay()}
+  else if(a==='cashq'){cashIn=+b.dataset.v;$('shBody').innerHTML=payHtml()}
+  else if(a==='copy'){var v2=b.dataset.v;try{navigator.clipboard.writeText(v2).then(function(){toast('Đã sao chép')},function(){toast('Chưa sao chép được, hãy chép tay.')})}catch(x){toast('Chưa sao chép được, hãy chép tay.')}}
+  else if(a==='bank'){bankSheet()}
+  else if(a==='saveBank'){var bn=$('bn').value.trim();if(!bn){toast('Nhập số tài khoản.');return}S.bank={bank:$('bb').value.trim(),num:bn,name:$('bo').value.trim()};save();payS='Chuyển khoản';openSheet(payHtml())}
   else if(a==='clear'){S.orders=[];S.items=[];S.demo=false;save();render();toast('Đã xóa dữ liệu mẫu. Hãy thêm món của bạn.')}
 });
-document.addEventListener('input',function(e){if(e.target.id==='sq'){qS=e.target.value;renderSell()}});
+document.addEventListener('input',function(e){if(e.target.id==='sq'){qS=e.target.value;renderSell()}else if(e.target.id==='pc'){cashIn=+e.target.value||0;$('chg').textContent=chgText(cartCalc().t)}});
 render();
 </script>
 <script>
