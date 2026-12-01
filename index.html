@@ -174,6 +174,12 @@ var $=function(i){return document.getElementById(i)};
 function dkey(ts){var d=new Date(ts);return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)}
 function hhmm(ts){var d=new Date(ts);return ('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2)}
 function dmy(ts){var d=new Date(ts);return ('0'+d.getDate()).slice(-2)+'/'+('0'+(d.getMonth()+1)).slice(-2)+' '+hhmm(ts)}
+function moneyVal(el){return parseInt(String(el.value).replace(/\D/g,''),10)||0}
+function fmtMoney(el){
+  var v=el.value,pos=el.selectionStart,right=v.slice(pos).replace(/\D/g,'').length,d=v.replace(/\D/g,'').replace(/^0+(?=\d)/,'');
+  var f=d?Number(d).toLocaleString('vi-VN'):'';if(f===el.value)return;el.value=f;
+  var n=f.length;while(n>0&&f.slice(n).replace(/\D/g,'').length<right)n--;try{el.setSelectionRange(n,n)}catch(e){}
+}
 var WD=['CN','T2','T3','T4','T5','T6','T7'];
 function wkey(ts){var d=new Date(ts);d.setHours(12);d.setDate(d.getDate()-((d.getDay()+6)%7));return dkey(d)}
 function pk(ts,per){return per==='week'?wkey(ts):per==='month'?dkey(ts).slice(0,7):dkey(ts)}
@@ -370,19 +376,19 @@ function itemSheet(id){
   openSheet('<h3>'+(id?'Sửa món':'Thêm món')+'</h3><div class="phrow"><div id="imgBox">'+imgBox()+'</div><div class="phbtn"><label class="btn ghost" for="fcam">'+I.cam+'Chụp ảnh</label><label class="btn ghost" for="fgal">Chọn từ thư viện</label><button class="link" data-act="delImg" style="text-align:left">Xóa ảnh</button><input id="fcam" type="file" accept="image/*" capture="environment" hidden><input id="fgal" type="file" accept="image/*" hidden></div></div>'+
    '<label class="fld">Tên món<input id="fn" value="'+esc(x.n)+'" placeholder="Ví dụ: Nước mắm 500ml"></label>'+
    '<label class="fld">Nhóm<input id="fc" list="catl" value="'+esc(x.cat||'')+'" placeholder="Ví dụ: Gia vị"></label><datalist id="catl">'+cats().map(function(c){return '<option value="'+esc(c)+'">'}).join('')+'</datalist>'+
-   '<div class="row2"><label class="fld">Giá bán (đ)<input id="fp" type="number" inputmode="numeric" min="0" value="'+x.p+'"></label><label class="fld">Giá nhập (đ)<input id="fk" type="number" inputmode="numeric" min="0" value="'+(x.cost||'')+'" placeholder="Để tính lãi"></label></div>'+
+   '<div class="row2"><label class="fld">Giá bán (đ)<input id="fp" class="money" type="text" inputmode="numeric" value="'+(x.p===''?'':fmt(x.p))+'" placeholder="0"></label><label class="fld">Giá nhập (đ)<input id="fk" class="money" type="text" inputmode="numeric" value="'+(x.cost?fmt(x.cost):'')+'" placeholder="Để tính lãi"></label></div>'+
    '<label class="fld">Số lượng còn<input id="fs" type="number" inputmode="numeric" min="0" value="'+x.s+'"></label>'+
    '<div class="row2">'+btn('','saveItem','Lưu',' data-id="'+(id||'')+'"')+(id?btn('ghost','restock','Nhập thêm hàng',' data-id="'+id+'"'):btn('ghost','close','Hủy'))+'</div>'+
    (id?'<button class="link" style="color:var(--red)" data-act="delItem" data-id="'+id+'">Xóa món này</button>':''));
 }
 function restockSheet(id){
   var x=item(id);if(!x)return;
-  openSheet('<h3>Nhập thêm hàng</h3><div class="note" style="text-align:left">'+esc(x.n)+' · hiện còn '+x.s+'</div><div class="row2"><label class="fld">Số lượng nhập<input id="rq" type="number" inputmode="numeric" min="1" placeholder="0"></label><label class="fld">Giá nhập (đ)<input id="rc" type="number" inputmode="numeric" min="0" value="'+(x.cost||'')+'"></label></div>'+btn('','doRestock','Nhập kho',' data-id="'+id+'"')+'<button class="link" data-act="close">Hủy</button>');
+  openSheet('<h3>Nhập thêm hàng</h3><div class="note" style="text-align:left">'+esc(x.n)+' · hiện còn '+x.s+'</div><div class="row2"><label class="fld">Số lượng nhập<input id="rq" type="number" inputmode="numeric" min="1" placeholder="0"></label><label class="fld">Giá nhập (đ)<input id="rc" class="money" type="text" inputmode="numeric" value="'+(x.cost?fmt(x.cost):'')+'"></label></div>'+btn('','doRestock','Nhập kho',' data-id="'+id+'"')+'<button class="link" data-act="close">Hủy</button>');
 }
 function bankSheet(){var b=S.bank||{};
   openSheet('<h3>Tài khoản nhận tiền</h3><label class="fld">Ngân hàng<select id="bb" class="sel"><option value="">Chọn ngân hàng</option>'+BANKS.map(function(x){return '<option value="'+x[1]+'"'+(b.bin===x[1]?' selected':'')+'>'+x[0]+'</option>'}).join('')+'</select></label><label class="fld">Số tài khoản<input id="bn" inputmode="numeric" value="'+esc(b.num||'')+'"></label><label class="fld">Tên chủ tài khoản<input id="bo" value="'+esc(b.name||'')+'"></label>'+btn('','saveBank','Lưu'));
 }
-function expSheet(){openSheet('<h3>Thêm chi phí</h3><label class="fld">Khoản chi<input id="en" placeholder="Ví dụ: Tiền điện"></label><label class="fld">Số tiền (đ)<input id="ea" type="number" inputmode="numeric" min="0"></label>'+btn('','saveExp','Lưu'))}
+function expSheet(){openSheet('<h3>Thêm chi phí</h3><label class="fld">Khoản chi<input id="en" placeholder="Ví dụ: Tiền điện"></label><label class="fld">Số tiền (đ)<input id="ea" class="money" type="text" inputmode="numeric"></label>'+btn('','saveExp','Lưu'))}
 
 /* ---------- thanh toán ---------- */
 var BANKS=[['Vietcombank','970436'],['VietinBank','970415'],['BIDV','970418'],['Agribank','970405'],['Techcombank','970407'],['MB Bank','970422'],['ACB','970416'],['VPBank','970432'],['TPBank','970423'],['Sacombank','970403'],['VIB','970441'],['SHB','970443'],['HDBank','970437'],['OCB','970448'],['MSB','970426'],['SeABank','970440'],['Eximbank','970431'],['LPBank','970449'],['Nam A Bank','970428'],['Bac A Bank','970409']];
@@ -399,12 +405,12 @@ function chgText(t){return cashIn>=t&&cashIn>0?vnd(cashIn-t):cashIn>0?'Chưa đ�
 function payHtml(){
   var sub=cartCalc().t,due=dueNow(),b=S.bank||{};
   var h='<h3>Thanh toán</h3><div class="tot"><span>Cần thu</span><span>'+vnd(due)+'</span></div>'+(discIn>0?'<div class="note" style="text-align:left">Tạm tính '+vnd(sub)+' · giảm '+vnd(Math.min(discIn,sub))+'</div>':'')+
-   '<label class="fld">Giảm giá (đ)<input id="pd" type="number" inputmode="numeric" min="0" value="'+(discIn||'')+'" placeholder="0"></label>'+
+   '<label class="fld">Giảm giá (đ)<input id="pd" class="money" type="text" inputmode="numeric" value="'+(discIn?fmt(discIn):'')+'" placeholder="0"></label>'+
    '<div class="chips"><button class="chip" data-act="discq" data-v="5">5%</button><button class="chip" data-act="discq" data-v="10">10%</button><button class="chip" data-act="discq" data-v="0">Bỏ giảm giá</button></div>'+
    '<div class="chips">'+['Tiền mặt','Chuyển khoản','Ghi nợ'].map(function(m){return '<button class="chip" style="flex:1;padding:12px 6px" data-act="pay" data-m="'+m+'" aria-pressed="'+(payS===m)+'">'+m+'</button>'}).join('')+'</div>';
   if(payS==='Tiền mặt'){
     var q=[due,50000,100000,200000,500000].filter(function(v,i,a){return v>=due&&a.indexOf(v)===i});
-    h+='<label class="fld">Khách đưa (đ)<input id="pc" type="number" inputmode="numeric" min="0" value="'+(cashIn||'')+'" placeholder="Để trống nếu khách đưa đủ"></label>'+
+    h+='<label class="fld">Khách đưa (đ)<input id="pc" class="money" type="text" inputmode="numeric" value="'+(cashIn?fmt(cashIn):'')+'" placeholder="Để trống nếu khách đưa đủ"></label>'+
      '<div class="chips" style="flex-wrap:wrap">'+q.map(function(v){return '<button class="chip" data-act="cashq" data-v="'+v+'">'+(v===due?'Đủ':fmt(v))+'</button>'}).join('')+'</div>'+
      '<div class="tot" style="font-size:16px"><span>Tiền thối</span><span id="chg">'+chgText(due)+'</span></div>';
   }else if(payS==='Chuyển khoản'){
@@ -455,7 +461,7 @@ function collectSheet(name){
   if(!(collAmt>0)||collAmt>d.owe)collAmt=d.owe;
   openSheet('<h3>Thu nợ · '+esc(d.name)+'</h3><div class="tot"><span>Còn nợ</span><span class="low">'+vnd(d.owe)+'</span></div>'+
    d.orders.filter(function(o){return oweOf(o)>0}).sort(function(a,b){return a.ts-b.ts}).map(function(o){return '<div class="srow" style="padding:6px 0"><div class="st"><b>Đơn #'+o.id+'</b><span>'+dmy(o.ts)+'</span></div><b>'+vnd(oweOf(o))+'</b></div>'}).join('')+
-   '<label class="fld">Số tiền thu (đ)<input id="ca" type="number" inputmode="numeric" min="1" value="'+collAmt+'"></label>'+
+   '<label class="fld">Số tiền thu (đ)<input id="ca" class="money" type="text" inputmode="numeric" value="'+fmt(collAmt)+'"></label>'+
    '<div class="chips"><button class="chip" style="flex:1" data-act="collM" data-m="Tiền mặt" aria-pressed="'+(collM==='Tiền mặt')+'">Tiền mặt</button><button class="chip" style="flex:1" data-act="collM" data-m="Chuyển khoản" aria-pressed="'+(collM==='Chuyển khoản')+'">Chuyển khoản</button></div>'+btn('red','doCollect','Xác nhận đã thu')+'<button class="link" data-act="close">Hủy</button>');
 }
 function doCollect(){
@@ -502,10 +508,10 @@ A.saveShop=function(){var v=$('sn').value.trim();if(v){S.shop=v;save();closeShee
 A.addItem=function(){itemSheet(0)};
 A.editItem=function(b,id){itemSheet(id)};
 A.saveItem=function(b,id){
-  var n=$('fn').value.trim(),p=+$('fp').value;
+  var n=$('fn').value.trim(),p=moneyVal($('fp'));
   if(!n||$('fp').value===''||!(p>=0)){toast('Nhập tên món và giá bán.');return}
   var t;if(id){t=item(id)}else{t={id:nextId(S.items)};S.items.push(t)}
-  t.n=n;t.p=p;t.s=+$('fs').value||0;t.cost=+$('fk').value||0;t.cat=$('fc').value.trim();
+  t.n=n;t.p=p;t.s=+$('fs').value||0;t.cost=moneyVal($('fk'));t.cat=$('fc').value.trim();
   if(imgDraft)t.img=imgDraft;else delete t.img;
   var ok=save();closeSheet();render();toast(ok?'Đã lưu món':'Bộ nhớ đầy, chưa lưu được. Hãy xóa bớt ảnh.');
 };
@@ -513,7 +519,7 @@ A.delImg=function(){imgDraft='';$('imgBox').innerHTML=imgBox()};
 A.delItem=function(b,id){S.items=S.items.filter(function(x){return x.id!==id});delete cartS[id];save();closeSheet();render();toast('Đã xóa món')};
 A.restock=function(b,id){restockSheet(id)};
 A.doRestock=function(b,id){
-  var x=item(id),q=Math.round(+$('rq').value),c=+$('rc').value||0;
+  var x=item(id),q=Math.round(+$('rq').value),c=moneyVal($('rc'));
   if(!x||!(q>0)){toast('Nhập số lượng nhập.');return}
   x.s+=q;if(c>0)x.cost=c;S.buys.push({id:nextId(S.buys),ts:Date.now(),itemId:id,n:x.n,q:q,cost:c||x.cost||0});
   save();closeSheet();render();toast('Đã nhập '+q+' · '+x.n);
@@ -553,7 +559,7 @@ A.share=function(b,id){
   else{try{navigator.clipboard.writeText(t).then(function(){toast('Đã sao chép hóa đơn')},function(){toast('Chưa sao chép được.')})}catch(x){toast('Chưa sao chép được.')}}
 };
 A.addExp=function(){expSheet()};
-A.saveExp=function(){var n=$('en').value.trim(),a=+$('ea').value;if(!n||!(a>0)){toast('Nhập khoản chi và số tiền.');return}S.exp.push({id:nextId(S.exp),ts:Date.now(),n:n,amt:a});save();closeSheet();render();toast('Đã ghi chi phí')};
+A.saveExp=function(){var n=$('en').value.trim(),a=moneyVal($('ea'));if(!n||!(a>0)){toast('Nhập khoản chi và số tiền.');return}S.exp.push({id:nextId(S.exp),ts:Date.now(),n:n,amt:a});save();closeSheet();render();toast('Đã ghi chi phí')};
 A.viewExp=function(b,id){var e=S.exp.filter(function(x){return x.id===id})[0];if(!e)return;openSheet('<h3>'+esc(e.n)+'</h3><div class="tot"><span>'+dmy(e.ts)+'</span><span>'+vnd(e.amt)+'</span></div>'+btn('ghost','delExp','Xóa khoản chi',' data-id="'+id+'" style="color:var(--red)"')+'<button class="link" data-act="close">Đóng</button>')};
 A.delExp=function(b,id){S.exp=S.exp.filter(function(x){return x.id!==id});save();closeSheet();render()};
 A.export=function(){exportData()};
@@ -573,12 +579,13 @@ document.addEventListener('change',function(e){
 });
 document.addEventListener('input',function(e){
   var id=e.target.id;
+  if(e.target.classList.contains('money'))fmtMoney(e.target);
   if(id==='sq'){qS=e.target.value;renderSell()}
   else if(id==='lowT'){S.low=Math.max(0,+e.target.value||0);save()}
-  else if(id==='pc'){cashIn=+e.target.value||0;$('chg').textContent=chgText(dueNow())}
-  else if(id==='pd'){discIn=Math.max(0,+e.target.value||0);repay('pd')}
+  else if(id==='pc'){cashIn=moneyVal(e.target);$('chg').textContent=chgText(dueNow())}
+  else if(id==='pd'){discIn=moneyVal(e.target);repay('pd')}
   else if(id==='pcu'){custIn=e.target.value}
-  else if(id==='ca'){collAmt=+e.target.value||0}
+  else if(id==='ca'){collAmt=moneyVal(e.target)}
 });
 render();
 </script>
