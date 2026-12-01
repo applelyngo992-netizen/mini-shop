@@ -104,13 +104,16 @@ svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-l
 .sheet .bd{position:relative;background:var(--surface);width:min(480px,100%);border-radius:24px 24px 0 0;padding:20px max(16px,env(safe-area-inset-right,0px)) calc(20px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));display:flex;flex-direction:column;gap:12px}
 .sheet h3{margin:0;font-size:18px}
 .fld{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted);font-weight:600}
-.fld input{padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--bg);font-size:16px;color:var(--fg)}
+.fld select,.fld input{padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--bg);font-size:16px;color:var(--fg)}
 .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .day{display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
 .day:last-child{border:0}
 .day span{color:var(--muted);font-size:13px;display:block}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(100px + env(safe-area-inset-bottom,0px));background:var(--fg);color:var(--bg);padding:11px 18px;border-radius:999px;font-weight:600;z-index:60;max-width:90vw}
 .note{color:var(--muted);font-size:12px;text-align:center}
+.fld select{color:var(--fg)}
+.qrbox{background:#fff;border-radius:16px;padding:8px;width:min(240px,70%);margin:0 auto;line-height:0}
+.qrbox svg{width:100%;height:auto;display:block}
 </style>
 </head>
 <body>
@@ -120,6 +123,7 @@ svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-l
 <div class="sheet" id="sheet" hidden><div class="bg" data-act="close"></div><div class="bd" id="shBody"></div></div>
 <div class="toast" id="toast" hidden></div>
 
+<script src="/qrcode.js"></script>
 <script>
 var I={
  home:'<svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg>',
@@ -236,6 +240,16 @@ function itemSheet(id){
    '<div class="row2"><button class="btn" style="justify-content:center;padding:13px" data-act="saveItem" data-id="'+(id||'')+'">Lưu</button>'+(id?'<button class="btn ghost" style="justify-content:center;padding:13px;color:var(--red)" data-act="delItem" data-id="'+id+'">Xóa món</button>':'<button class="btn ghost" style="justify-content:center;padding:13px" data-act="close">Hủy</button>')+'</div>');
 }
 
+var BANKS=[['Vietcombank','970436'],['VietinBank','970415'],['BIDV','970418'],['Agribank','970405'],['Techcombank','970407'],['MB Bank','970422'],['ACB','970416'],['VPBank','970432'],['TPBank','970423'],['Sacombank','970403'],['VIB','970441'],['SHB','970443'],['HDBank','970437'],['OCB','970448'],['MSB','970426'],['SeABank','970440'],['Eximbank','970431'],['LPBank','970449'],['Nam A Bank','970428'],['Bac A Bank','970409']];
+function tlv(id,v){return id+('0'+v.length).slice(-2)+v}
+function crc16(str){var c=0xFFFF,i,j;for(i=0;i<str.length;i++){c^=str.charCodeAt(i)<<8;for(j=0;j<8;j++)c=(c&0x8000)?((c<<1)^0x1021)&0xFFFF:(c<<1)&0xFFFF}return ('000'+c.toString(16).toUpperCase()).slice(-4)}
+function vietqr(bin,acc,amount,info){
+  var m=tlv('38',tlv('00','A000000727')+tlv('01',tlv('00',bin)+tlv('01',acc))+tlv('02','QRIBFTTA'));
+  var d=tlv('00','01')+tlv('01','12')+m+tlv('53','704')+tlv('54',String(Math.round(amount)))+tlv('58','VN')+tlv('62',tlv('08',info))+'6304';
+  return d+crc16(d);
+}
+function qrSvg(text){try{var q=qrcode(0,'M');q.addData(text);q.make();return q.createSvgTag({cellSize:4,margin:2,scalable:true})}catch(e){return ''}}
+function nextOid(){return S.orders.reduce(function(m,o){return Math.max(m,o.id)},999)+1}
 function payHtml(){
   var c=cartCalc(),b=S.bank||{},h='<h3>Thanh toán</h3><div class="tot"><span>Cần thu</span><span>'+vnd(c.t)+'</span></div>'+
    '<div class="chips"><button class="chip" style="flex:1;padding:12px" data-act="pay" data-m="Tiền mặt" aria-pressed="'+(payS==='Tiền mặt')+'">Tiền mặt</button><button class="chip" style="flex:1;padding:12px" data-act="pay" data-m="Chuyển khoản" aria-pressed="'+(payS==='Chuyển khoản')+'">Chuyển khoản</button></div>';
@@ -245,6 +259,8 @@ function payHtml(){
      '<div class="chips" style="flex-wrap:wrap">'+q.map(function(v){return '<button class="chip" data-act="cashq" data-v="'+v+'">'+(v===c.t?'Đủ':fmt(v))+'</button>'}).join('')+'</div>'+
      '<div class="tot" style="font-size:16px"><span>Tiền thối</span><span id="chg">'+chgText(c.t)+'</span></div>';
   }else if(b.num){
+    var svg=b.bin&&typeof qrcode==='function'?qrSvg(vietqr(b.bin,b.num,c.t,'DH'+nextOid())):'';
+    h+=svg?'<div class="qrbox" role="img" aria-label="Mã QR chuyển khoản">'+svg+'</div><div class="note">Khách quét bằng app ngân hàng. Số tiền và nội dung đã điền sẵn.</div>':'<div class="note" style="color:var(--red)">Chưa tạo được mã QR. Bấm Sửa tài khoản và chọn ngân hàng trong danh sách.</div>';
     h+='<div class="card" style="background:var(--bg);display:flex;flex-direction:column;gap:6px"><div class="note" style="text-align:left">Khách chuyển đến</div><b>'+esc(b.bank||'Ngân hàng')+'</b>'+
      '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span style="font-size:20px;font-weight:800;letter-spacing:.04em;overflow-wrap:anywhere">'+esc(b.num)+'</span><button class="btn ghost" data-act="copy" data-v="'+esc(b.num)+'">Sao chép</button></div>'+
      '<span>'+esc(b.name||'')+'</span><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span>Số tiền: <b>'+vnd(c.t)+'</b></span><button class="btn ghost" data-act="copy" data-v="'+c.t+'">Sao chép</button></div></div>';
@@ -257,7 +273,7 @@ function payHtml(){
 function chgText(t){return cashIn>=t&&cashIn>0?vnd(cashIn-t):cashIn>0?'Chưa đủ':'0 đ'}
 function openPay(){var c=cartCalc();if(!c.q)return;payS='Tiền mặt';cashIn=0;openSheet(payHtml())}
 function bankSheet(){var b=S.bank||{};
-  openSheet('<h3>Tài khoản nhận tiền</h3><label class="fld">Ngân hàng<input id="bb" value="'+esc(b.bank||'')+'" placeholder="Ví dụ: Vietcombank"></label><label class="fld">Số tài khoản<input id="bn" inputmode="numeric" value="'+esc(b.num||'')+'"></label><label class="fld">Tên chủ tài khoản<input id="bo" value="'+esc(b.name||'')+'"></label><button class="btn" style="justify-content:center;padding:13px" data-act="saveBank">Lưu</button>');
+  openSheet('<h3>Tài khoản nhận tiền</h3><label class="fld">Ngân hàng<select id="bb" class="sel"><option value="">Chọn ngân hàng</option>'+BANKS.map(function(x){return '<option value="'+x[1]+'"'+(b.bin===x[1]?' selected':'')+'>'+x[0]+'</option>'}).join('')+'</select></label><label class="fld">Số tài khoản<input id="bn" inputmode="numeric" value="'+esc(b.num||'')+'"></label><label class="fld">Tên chủ tài khoản<input id="bo" value="'+esc(b.name||'')+'"></label><button class="btn" style="justify-content:center;padding:13px" data-act="saveBank">Lưu</button>');
 }
 function finishPay(){
   var c=cartCalc();if(!c.q)return;
@@ -297,7 +313,7 @@ document.addEventListener('click',function(e){
   else if(a==='cashq'){cashIn=+b.dataset.v;$('shBody').innerHTML=payHtml()}
   else if(a==='copy'){var v2=b.dataset.v;try{navigator.clipboard.writeText(v2).then(function(){toast('Đã sao chép')},function(){toast('Chưa sao chép được, hãy chép tay.')})}catch(x){toast('Chưa sao chép được, hãy chép tay.')}}
   else if(a==='bank'){bankSheet()}
-  else if(a==='saveBank'){var bn=$('bn').value.trim();if(!bn){toast('Nhập số tài khoản.');return}S.bank={bank:$('bb').value.trim(),num:bn,name:$('bo').value.trim()};save();payS='Chuyển khoản';openSheet(payHtml())}
+  else if(a==='saveBank'){var bn=$('bn').value.trim();var bin=$('bb').value;if(!bin||!bn){toast('Chọn ngân hàng và nhập số tài khoản.');return}S.bank={bin:bin,bank:$('bb').options[$('bb').selectedIndex].text,num:bn,name:$('bo').value.trim()};save();payS='Chuyển khoản';openSheet(payHtml())}
   else if(a==='clear'){S.orders=[];S.items=[];S.demo=false;save();render();toast('Đã xóa dữ liệu mẫu. Hãy thêm món của bạn.')}
 });
 document.addEventListener('input',function(e){if(e.target.id==='sq'){qS=e.target.value;renderSell()}else if(e.target.id==='pc'){cashIn=+e.target.value||0;$('chg').textContent=chgText(cartCalc().t)}});
