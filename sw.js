@@ -1,4 +1,4 @@
-var CACHE='minishop-v4';
+var CACHE='minishop-v5';
 var ASSETS=['/','/index.html','/manifest.webmanifest','/qrcode.js','/icons/icon-192.png','/icons/icon-512.png'];
 self.addEventListener('install',function(e){e.waitUntil(caches.open(CACHE).then(function(c){return c.addAll(ASSETS)}));self.skipWaiting()});
 self.addEventListener('activate',function(e){e.waitUntil(caches.keys().then(function(ks){return Promise.all(ks.filter(function(k){return k!==CACHE}).map(function(k){return caches.delete(k)}))}));self.clients.claim()});

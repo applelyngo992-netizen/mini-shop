@@ -119,6 +119,14 @@ svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-l
 .st{min-width:0;flex:1}.st b{display:block}.st span{display:block;color:var(--muted);font-size:13px;overflow-wrap:anywhere}
 .num{width:72px;padding:9px 10px;border-radius:12px;border:1px solid var(--line);background:var(--bg);font-size:16px;text-align:center}
 @media(max-width:420px){.srow{flex-wrap:wrap}.srow>.chips,.srow>.btn,.srow>.num,.srow>.chip{margin-left:auto}}
+.av{object-fit:cover}
+.phrow{display:flex;gap:14px;align-items:center}
+.ph{width:104px;height:104px;border-radius:16px;object-fit:cover;display:block;background:var(--soft)}
+.ph.none{display:grid;place-items:center;color:var(--muted);font-size:12px;text-align:center;padding:6px}
+.phbtn{display:flex;flex-direction:column;gap:6px;align-items:flex-start;min-width:0}
+.phbtn .btn{cursor:pointer}
+.row2>*,.fld{min-width:0}
+.fld input,.fld select{width:100%;min-width:0}
 </style>
 </head>
 <body>
@@ -143,6 +151,7 @@ var I={
  sun:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M5 19l1.5-1.5M17.5 6.5L19 5"/></svg>',
  back:'<svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>',
  settings:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 01-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 01-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 01-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 010-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 012.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 014 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 012.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 010 4h-.1a1.7 1.7 0 00-1.5 1z"/></svg>',
+ cam:'<svg viewBox="0 0 24 24" style="width:18px;height:18px"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>',
  more:'<svg viewBox="0 0 24 24" style="width:16px;height:16px"><path d="M9 5l7 7-7 7"/></svg>'
 };
 var KEY='minishop-v1';
@@ -170,7 +179,7 @@ function seed(){
   return {shop:'Tiệm Tạp Hóa',items:items,orders:orders,hide:false,demo:true};
 }
 var S=(function(){try{var r=localStorage.getItem(KEY);if(r)return JSON.parse(r)}catch(e){}return seed()})();
-function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S));return true}catch(e){return false}}
 try{var th=localStorage.getItem('minishop-theme');if(th)document.documentElement.setAttribute('data-theme',th)}catch(e){}
 
 var tab='home',filter='today',selling=false,cartS={},payS='Tiền mặt',qS='',cashIn=0;
@@ -209,7 +218,7 @@ function vOrders(){
 }
 function vItems(){
   return '<div class="h1">Món<button class="btn" data-act="addItem">'+I.plus+'Thêm món</button></div><div class="list">'+(S.items.length?S.items.map(function(x){
-    return '<button class="item" data-act="editItem" data-id="'+x.id+'"><div class="av">'+esc(x.n.charAt(0))+'</div><div class="t"><b>'+esc(x.n)+'</b><span class="'+(x.s<=lowT()?'low':'')+'">'+(x.s>0?'Còn '+x.s:'Hết hàng')+'</span></div><div class="pr">'+vnd(x.p)+'</div></button>'}).join(''):'<div class="empty">Chưa có món nào. Bấm Thêm món để bắt đầu.</div>')+'</div>';
+    return '<button class="item" data-act="editItem" data-id="'+x.id+'">'+avHtml(x)+'<div class="t"><b>'+esc(x.n)+'</b><span class="'+(x.s<=lowT()?'low':'')+'">'+(x.s>0?'Còn '+x.s:'Hết hàng')+'</span></div><div class="pr">'+vnd(x.p)+'</div></button>'}).join(''):'<div class="empty">Chưa có món nào. Bấm Thêm món để bắt đầu.</div>')+'</div>';
 }
 
 function row(label,sub,right){return '<div class="srow"><div class="st"><b>'+label+'</b>'+(sub?'<span>'+sub+'</span>':'')+'</div>'+(right||'')+'</div>'}
@@ -248,6 +257,7 @@ function importData(file){
   r.onerror=function(){toast('Không đọc được file.')};
   r.readAsText(file);
 }
+function avHtml(x){return x.img?'<img class="av" src="'+x.img+'" alt="">':'<div class="av">'+esc(x.n.charAt(0))+'</div>'}
 function lowT(){return S.low>=0?S.low:5}
 function vLedger(){
   var by={},all=0;
@@ -269,7 +279,7 @@ function renderSell(){
   var keep=$('sq')&&document.activeElement===$('sq');
   $('sell').innerHTML='<div class="col"><div class="h1"><button class="round" style="background:var(--surface);color:var(--fg)" data-act="closeSell" aria-label="Quay lại">'+I.back+'</button><span>Bán hàng</span><span style="width:46px"></span></div>'+
    '<input class="search" id="sq" type="search" placeholder="Tìm món" value="'+esc(qS)+'" autocomplete="off"><div class="list">'+(list.length?list.map(function(x){var n=cartS[x.id]||0;
-     return '<div class="item"><div class="av">'+esc(x.n.charAt(0))+'</div><div class="t"><b>'+esc(x.n)+'</b><span>'+vnd(x.p)+' · '+(x.s>0?'còn '+x.s:'hết hàng')+'</span></div>'+
+     return '<div class="item">'+avHtml(x)+'<div class="t"><b>'+esc(x.n)+'</b><span>'+vnd(x.p)+' · '+(x.s>0?'còn '+x.s:'hết hàng')+'</span></div>'+
       '<div class="qty">'+(n?'<button data-act="dec" data-id="'+x.id+'" aria-label="Giảm">−</button><span>'+n+'</span>':'')+'<button class="p" data-act="inc" data-id="'+x.id+'" aria-label="Thêm"'+(n>=x.s?' disabled style="opacity:.4"':'')+'>+</button></div></div>'}).join(''):'<div class="empty">Không có món nào khớp.</div>')+'</div></div>'+
    '<div class="bar-b"><div class="in">'+
    '<div class="tot"><span>Tổng ('+c.q+' món)</span><span>'+vnd(c.t)+'</span></div><button class="btn red" style="justify-content:center;padding:14px;font-size:16px;opacity:'+(c.q?1:.45)+'" data-act="checkout"'+(c.q?'':' disabled')+'>Chọn thanh toán</button></div></div>';
@@ -277,9 +287,18 @@ function renderSell(){
 }
 function openSheet(html){$('shBody').innerHTML=html;$('sheet').hidden=false;var f=$('shBody').querySelector('input');if(f)f.focus()}
 function closeSheet(){$('sheet').hidden=true}
+var imgDraft='';
+function imgBox(){return imgDraft?'<img class="ph" src="'+imgDraft+'" alt="Ảnh món">':'<div class="ph none">Chưa có ảnh</div>'}
+function resizeImage(file,cb){
+  var url=URL.createObjectURL(file),im=new Image();
+  im.onload=function(){try{var n=256,c=document.createElement('canvas');c.width=c.height=n;var g=c.getContext('2d'),m=Math.min(im.width,im.height),sx=(im.width-m)/2,sy=(im.height-m)/2;
+    g.fillStyle='#fff';g.fillRect(0,0,n,n);g.drawImage(im,sx,sy,m,m,0,0,n,n);URL.revokeObjectURL(url);cb(c.toDataURL('image/jpeg',0.75))}catch(e){cb(null)}};
+  im.onerror=function(){URL.revokeObjectURL(url);cb(null)};
+  im.src=url;
+}
 function itemSheet(id){
-  var x=id?item(id):{n:'',p:'',s:''};
-  openSheet('<h3>'+(id?'Sửa món':'Thêm món')+'</h3><label class="fld">Tên món<input id="fn" value="'+esc(x.n)+'" placeholder="Ví dụ: Nước mắm 500ml"></label>'+
+  var x=id?item(id):{n:'',p:'',s:''};imgDraft=x.img||'';
+  openSheet('<h3>'+(id?'Sửa món':'Thêm món')+'</h3><div class="phrow"><div id="imgBox">'+imgBox()+'</div><div class="phbtn"><label class="btn ghost" for="fcam">'+I.cam+'Chụp ảnh</label><label class="btn ghost" for="fgal">Chọn từ thư viện</label><button class="link" data-act="delImg" style="text-align:left">Xóa ảnh</button><input id="fcam" type="file" accept="image/*" capture="environment" hidden><input id="fgal" type="file" accept="image/*" hidden></div></div><label class="fld">Tên món<input id="fn" value="'+esc(x.n)+'" placeholder="Ví dụ: Nước mắm 500ml"></label>'+
    '<div class="row2"><label class="fld">Giá bán (đ)<input id="fp" type="number" inputmode="numeric" min="0" value="'+x.p+'"></label><label class="fld">Số lượng còn<input id="fs" type="number" inputmode="numeric" min="0" value="'+x.s+'"></label></div>'+
    '<div class="row2"><button class="btn" style="justify-content:center;padding:13px" data-act="saveItem" data-id="'+(id||'')+'">Lưu</button>'+(id?'<button class="btn ghost" style="justify-content:center;padding:13px;color:var(--red)" data-act="delItem" data-id="'+id+'">Xóa món</button>':'<button class="btn ghost" style="justify-content:center;padding:13px" data-act="close">Hủy</button>')+'</div>');
 }
@@ -343,8 +362,10 @@ document.addEventListener('click',function(e){
   else if(a==='editItem'){itemSheet(id)}
   else if(a==='saveItem'){var n=$('fn').value.trim(),p=+$('fp').value,s=+$('fs').value;
     if(!n||!(p>=0)||$('fp').value===''){toast('Nhập tên món và giá bán.');return}
-    if(id){var it=item(id);it.n=n;it.p=p;it.s=s||0}else S.items.push({id:nextId(S.items),n:n,p:p,s:s||0});
-    save();closeSheet();render();toast('Đã lưu món')}
+    var target;if(id){target=item(id);target.n=n;target.p=p;target.s=s||0}else{target={id:nextId(S.items),n:n,p:p,s:s||0};S.items.push(target)}
+    if(imgDraft)target.img=imgDraft;else delete target.img;
+    var ok=save();closeSheet();render();toast(ok?'Đã lưu món':'Bộ nhớ đầy, chưa lưu được. Hãy xóa bớt ảnh.')}
+  else if(a==='delImg'){imgDraft='';$('imgBox').innerHTML=imgBox()}
   else if(a==='delItem'){S.items=S.items.filter(function(x){return x.id!==id});delete cartS[id];save();closeSheet();render();toast('Đã xóa món')}
   else if(a==='close'){closeSheet()}
   else if(a==='sell'){selling=true;cartS={};qS='';cashIn=0;payS='Tiền mặt';$('sell').hidden=false;renderSell()}
@@ -366,7 +387,7 @@ document.addEventListener('click',function(e){
   else if(a==='saveBank'){var bn=$('bn').value.trim();var bin=$('bb').value;if(!bin||!bn){toast('Chọn ngân hàng và nhập số tài khoản.');return}S.bank={bin:bin,bank:$('bb').options[$('bb').selectedIndex].text,num:bn,name:$('bo').value.trim()};save();if(selling){payS='Chuyển khoản';openSheet(payHtml())}else{closeSheet();render();toast('Đã lưu tài khoản')}}
   else if(a==='clear'){S.orders=[];S.items=[];S.demo=false;save();render();toast('Đã xóa dữ liệu mẫu. Hãy thêm món của bạn.')}
 });
-document.addEventListener('change',function(e){if(e.target.id==='imp'&&e.target.files[0]){importData(e.target.files[0]);e.target.value=''}});
+document.addEventListener('change',function(e){if((e.target.id==='fcam'||e.target.id==='fgal')&&e.target.files[0]){resizeImage(e.target.files[0],function(d){if(d){imgDraft=d;$('imgBox').innerHTML=imgBox()}else toast('Không đọc được ảnh này.')});e.target.value='';return}if(e.target.id==='imp'&&e.target.files[0]){importData(e.target.files[0]);e.target.value=''}});
 document.addEventListener('input',function(e){if(e.target.id==='sq'){qS=e.target.value;renderSell()}else if(e.target.id==='lowT'){S.low=Math.max(0,+e.target.value||0);save()}else if(e.target.id==='pc'){cashIn=+e.target.value||0;$('chg').textContent=chgText(cartCalc().t)}});
 render();
 </script>
