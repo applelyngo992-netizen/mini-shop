@@ -85,8 +85,8 @@ svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-l
 .ord .a{display:flex;justify-content:space-between;gap:8px;font-weight:700}
 .ord .b{color:var(--muted);font-size:13px;margin:4px 0 8px;overflow-wrap:anywhere}
 .ord .c{display:flex;justify-content:space-between;align-items:center}
-.nav{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom,0px));width:min(448px,calc(100% - 32px));background:var(--surface);border-radius:999px;padding:8px;display:grid;grid-template-columns:repeat(4,1fr);gap:4px;box-shadow:0 8px 28px rgba(20,30,70,.2);z-index:10}
-.nav button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 2px;border-radius:999px;color:var(--muted);font-size:12px;font-weight:600;min-width:0}
+.nav{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom,0px));width:min(448px,calc(100% - 32px));background:var(--surface);border-radius:999px;padding:8px;display:grid;grid-template-columns:repeat(5,1fr);gap:2px;box-shadow:0 8px 28px rgba(20,30,70,.2);z-index:10}
+.nav button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 0;border-radius:999px;color:var(--muted);font-size:11px;white-space:nowrap;font-weight:600;min-width:0}
 .nav button[aria-current="page"]{background:var(--soft);color:var(--blue)}
 .sell{position:fixed;inset:0;background:var(--bg);z-index:30;overflow:auto;padding-block:max(16px,env(safe-area-inset-top,0px)) 0;
   padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
@@ -114,6 +114,11 @@ svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-l
 .fld select{color:var(--fg)}
 .qrbox{background:#fff;border-radius:16px;padding:8px;width:min(240px,70%);margin:0 auto;line-height:0}
 .qrbox svg{width:100%;height:auto;display:block}
+.srow{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.srow:last-child{border:0;padding-bottom:0}
+.st{min-width:0;flex:1}.st b{display:block}.st span{display:block;color:var(--muted);font-size:13px;overflow-wrap:anywhere}
+.num{width:72px;padding:9px 10px;border-radius:12px;border:1px solid var(--line);background:var(--bg);font-size:16px;text-align:center}
+@media(max-width:420px){.srow{flex-wrap:wrap}.srow>.chips,.srow>.btn,.srow>.num,.srow>.chip{margin-left:auto}}
 </style>
 </head>
 <body>
@@ -137,6 +142,7 @@ var I={
  eyeoff:'<svg viewBox="0 0 24 24" style="width:18px;height:18px"><path d="M3 3l18 18"/><path d="M10 5.2A9.7 9.7 0 0112 5c6 0 10 7 10 7a17 17 0 01-3.2 4M6.2 6.6A17 17 0 002 12s4 7 10 7c1.6 0 3-.4 4.3-1"/></svg>',
  sun:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M5 19l1.5-1.5M17.5 6.5L19 5"/></svg>',
  back:'<svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>',
+ settings:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 01-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 01-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 01-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 010-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 012.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 014 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 012.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 010 4h-.1a1.7 1.7 0 00-1.5 1z"/></svg>',
  more:'<svg viewBox="0 0 24 24" style="width:16px;height:16px"><path d="M9 5l7 7-7 7"/></svg>'
 };
 var KEY='minishop-v1';
@@ -203,8 +209,46 @@ function vOrders(){
 }
 function vItems(){
   return '<div class="h1">Món<button class="btn" data-act="addItem">'+I.plus+'Thêm món</button></div><div class="list">'+(S.items.length?S.items.map(function(x){
-    return '<button class="item" data-act="editItem" data-id="'+x.id+'"><div class="av">'+esc(x.n.charAt(0))+'</div><div class="t"><b>'+esc(x.n)+'</b><span class="'+(x.s<=5?'low':'')+'">'+(x.s>0?'Còn '+x.s:'Hết hàng')+'</span></div><div class="pr">'+vnd(x.p)+'</div></button>'}).join(''):'<div class="empty">Chưa có món nào. Bấm Thêm món để bắt đầu.</div>')+'</div>';
+    return '<button class="item" data-act="editItem" data-id="'+x.id+'"><div class="av">'+esc(x.n.charAt(0))+'</div><div class="t"><b>'+esc(x.n)+'</b><span class="'+(x.s<=lowT()?'low':'')+'">'+(x.s>0?'Còn '+x.s:'Hết hàng')+'</span></div><div class="pr">'+vnd(x.p)+'</div></button>'}).join(''):'<div class="empty">Chưa có món nào. Bấm Thêm món để bắt đầu.</div>')+'</div>';
 }
+
+function row(label,sub,right){return '<div class="srow"><div class="st"><b>'+label+'</b>'+(sub?'<span>'+sub+'</span>':'')+'</div>'+(right||'')+'</div>'}
+function curTheme(){var t=document.documentElement.getAttribute('data-theme');return t==='dark'||t==='light'?t:'auto'}
+function vSettings(){
+  var b=S.bank||{},th=curTheme();
+  return '<div class="h1">Cài đặt</div>'+
+   '<div class="card"><div class="sec"><h2>Cửa hàng</h2></div>'+
+    row('Tên cửa hàng',esc(S.shop),'<button class="btn ghost" data-act="shop">Sửa</button>')+
+    row('Tài khoản nhận tiền',b.num?esc((b.bank||'')+' · '+b.num):'Chưa cài. Cần để tạo mã QR chuyển khoản','<button class="btn ghost" data-act="bank">'+(b.num?'Sửa':'Thêm')+'</button>')+
+    row('Cảnh báo sắp hết hàng','Hiện màu đỏ khi số lượng còn từ mức này trở xuống','<input class="num" id="lowT" type="number" inputmode="numeric" min="0" value="'+lowT()+'" aria-label="Mức cảnh báo">')+
+   '</div>'+
+   '<div class="card"><div class="sec"><h2>Hiển thị</h2></div>'+
+    row('Giao diện','',' <div class="chips"><button class="chip" data-act="setTheme" data-v="auto" aria-pressed="'+(th==='auto')+'">Theo máy</button><button class="chip" data-act="setTheme" data-v="light" aria-pressed="'+(th==='light')+'">Sáng</button><button class="chip" data-act="setTheme" data-v="dark" aria-pressed="'+(th==='dark')+'">Tối</button></div>')+
+    row('Ẩn số tiền thu hôm nay','Che số tiền trên trang chủ','<button class="chip" data-act="hide" aria-pressed="'+(!!S.hide)+'">'+(S.hide?'Đang ẩn':'Đang hiện')+'</button>')+
+   '</div>'+
+   '<div class="card"><div class="sec"><h2>Dữ liệu</h2></div>'+
+    row('Sao lưu ra file','Lưu toàn bộ món, đơn hàng và cài đặt vào một file','<button class="btn ghost" data-act="export">Tải file</button>')+
+    row('Khôi phục từ file','Thay dữ liệu hiện tại bằng file sao lưu','<button class="btn ghost" data-act="importPick">Chọn file</button><input id="imp" type="file" accept="application/json,.json" hidden>')+
+    (S.demo?row('Dữ liệu mẫu','Đang hiện món và đơn mẫu','<button class="btn ghost" data-act="clear">Xóa mẫu</button>'):'')+
+    row('Xóa toàn bộ dữ liệu','Không thể khôi phục nếu chưa sao lưu','<button class="btn ghost" style="color:var(--red)" data-act="askReset">Xóa</button>')+
+   '</div>'+
+   '<div class="note">Mini Shop · dữ liệu lưu trên thiết bị này. Hãy sao lưu thường xuyên.</div>';
+}
+function setTheme(v){var d=document.documentElement;try{if(v==='auto'){d.removeAttribute('data-theme');localStorage.removeItem('minishop-theme')}else{d.setAttribute('data-theme',v);localStorage.setItem('minishop-theme',v)}}catch(e){if(v==='auto')d.removeAttribute('data-theme');else d.setAttribute('data-theme',v)}}
+function exportData(){
+  try{var blob=new Blob([JSON.stringify(S)],{type:'application/json'}),a=document.createElement('a');
+    a.href=URL.createObjectURL(blob);a.download='mini-shop-sao-luu-'+dkey(Date.now())+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(a.href)},1000);toast('Đã tạo file sao lưu')}
+  catch(e){toast('Chưa tạo được file sao lưu.')}
+}
+function importData(file){
+  var r=new FileReader();
+  r.onload=function(){try{var d=JSON.parse(r.result);if(!d||!Array.isArray(d.items)||!Array.isArray(d.orders))throw 0;
+    openSheet('<h3>Khôi phục từ file?</h3><div class="note" style="text-align:left">File có '+d.items.length+' món và '+d.orders.length+' đơn. Dữ liệu hiện tại sẽ bị thay thế.</div><div class="row2"><button class="btn red" style="justify-content:center;padding:13px" data-act="doImport">Khôi phục</button><button class="btn ghost" style="justify-content:center;padding:13px" data-act="close">Hủy</button></div>');
+    importData.pending=d}catch(e){toast('File không đúng định dạng sao lưu.')}};
+  r.onerror=function(){toast('Không đọc được file.')};
+  r.readAsText(file);
+}
+function lowT(){return S.low>=0?S.low:5}
 function vLedger(){
   var by={},all=0;
   S.orders.forEach(function(o){var k=dkey(o.ts);(by[k]=by[k]||{n:0,s:0});by[k].n++;by[k].s+=o.total;all+=o.total});
@@ -214,8 +258,8 @@ function vLedger(){
      return '<div class="day"><div><b>'+WD[d.getDay()]+', '+p[2]+'/'+p[1]+'</b><span>'+by[k].n+' đơn</span></div><b>'+vnd(by[k].s)+'</b></div>'}).join(''):'<div class="empty">Sổ trống. Doanh thu từng ngày sẽ hiện ở đây.</div>')+'</div>';
 }
 function render(){
-  $('main').innerHTML={home:vHome,orders:vOrders,items:vItems,ledger:vLedger}[tab]();
-  var N=[['home','Trang chủ'],['orders','Đơn hàng'],['items','Món'],['ledger','Sổ bán hàng']];
+  $('main').innerHTML={home:vHome,orders:vOrders,items:vItems,ledger:vLedger,settings:vSettings}[tab]();
+  var N=[['home','Trang chủ'],['orders','Đơn hàng'],['items','Món'],['ledger','Sổ bán'],['settings','Cài đặt']];
   $('nav').innerHTML=N.map(function(n){return '<button data-act="go" data-t="'+n[0]+'"'+(tab===n[0]?' aria-current="page"':'')+'>'+I[n[0]]+n[1]+'</button>'}).join('');
 }
 
@@ -308,15 +352,22 @@ document.addEventListener('click',function(e){
   else if(a==='inc'){var it2=item(id);if((cartS[id]||0)<it2.s){cartS[id]=(cartS[id]||0)+1;renderSell()}}
   else if(a==='dec'){cartS[id]--;if(cartS[id]<=0)delete cartS[id];renderSell()}
   else if(a==='pay'){payS=b.dataset.m;$('shBody').innerHTML=payHtml()}
+  else if(a==='setTheme'){setTheme(b.dataset.v);render()}
+  else if(a==='export'){exportData()}
+  else if(a==='importPick'){$('imp').click()}
+  else if(a==='doImport'){var d2=importData.pending;if(d2){S=d2;if(typeof S.shop!=='string')S.shop='Cửa hàng của tôi';S.demo=false;save();closeSheet();render();toast('Đã khôi phục dữ liệu')}}
+  else if(a==='askReset'){openSheet('<h3>Xóa toàn bộ dữ liệu?</h3><div class="note" style="text-align:left">Tất cả món, đơn hàng và tài khoản nhận tiền sẽ bị xóa. Bạn nên sao lưu trước.</div><div class="row2"><button class="btn red" style="justify-content:center;padding:13px" data-act="doReset">Xóa hết</button><button class="btn ghost" style="justify-content:center;padding:13px" data-act="close">Hủy</button></div>')}
+  else if(a==='doReset'){S={shop:'Cửa hàng của tôi',items:[],orders:[],hide:false,demo:false,low:5};save();closeSheet();render();toast('Đã xóa toàn bộ dữ liệu')}
   else if(a==='checkout'){openPay()}
   else if(a==='confirmPay'){finishPay()}
   else if(a==='cashq'){cashIn=+b.dataset.v;$('shBody').innerHTML=payHtml()}
   else if(a==='copy'){var v2=b.dataset.v;try{navigator.clipboard.writeText(v2).then(function(){toast('Đã sao chép')},function(){toast('Chưa sao chép được, hãy chép tay.')})}catch(x){toast('Chưa sao chép được, hãy chép tay.')}}
   else if(a==='bank'){bankSheet()}
-  else if(a==='saveBank'){var bn=$('bn').value.trim();var bin=$('bb').value;if(!bin||!bn){toast('Chọn ngân hàng và nhập số tài khoản.');return}S.bank={bin:bin,bank:$('bb').options[$('bb').selectedIndex].text,num:bn,name:$('bo').value.trim()};save();payS='Chuyển khoản';openSheet(payHtml())}
+  else if(a==='saveBank'){var bn=$('bn').value.trim();var bin=$('bb').value;if(!bin||!bn){toast('Chọn ngân hàng và nhập số tài khoản.');return}S.bank={bin:bin,bank:$('bb').options[$('bb').selectedIndex].text,num:bn,name:$('bo').value.trim()};save();if(selling){payS='Chuyển khoản';openSheet(payHtml())}else{closeSheet();render();toast('Đã lưu tài khoản')}}
   else if(a==='clear'){S.orders=[];S.items=[];S.demo=false;save();render();toast('Đã xóa dữ liệu mẫu. Hãy thêm món của bạn.')}
 });
-document.addEventListener('input',function(e){if(e.target.id==='sq'){qS=e.target.value;renderSell()}else if(e.target.id==='pc'){cashIn=+e.target.value||0;$('chg').textContent=chgText(cartCalc().t)}});
+document.addEventListener('change',function(e){if(e.target.id==='imp'&&e.target.files[0]){importData(e.target.files[0]);e.target.value=''}});
+document.addEventListener('input',function(e){if(e.target.id==='sq'){qS=e.target.value;renderSell()}else if(e.target.id==='lowT'){S.low=Math.max(0,+e.target.value||0);save()}else if(e.target.id==='pc'){cashIn=+e.target.value||0;$('chg').textContent=chgText(cartCalc().t)}});
 render();
 </script>
 <script>
